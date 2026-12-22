@@ -288,6 +288,10 @@ export async function updateClient(clientId: number, body: Record<string, any>) 
   const token = await getToken();
   const clean: Record<string, any> = { ...body };
   for (const f of CLIENT_READ_ONLY_FIELDS) delete clean[f];
+  // FreshBooks rejects '' for these two (errno 1004 "Invalid value ''"); blank means "leave unchanged".
+  for (const f of ['company_size', 'company_industry']) {
+    if (clean[f] === '' || clean[f] == null) delete clean[f];
+  }
   const res = await fbAxios.put(
     `${BASE}/accounting/account/${accountId()}/users/clients/${clientId}`,
     { client: clean },
