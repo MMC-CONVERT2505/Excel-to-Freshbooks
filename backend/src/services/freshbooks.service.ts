@@ -274,11 +274,23 @@ export async function createClient(body: Record<string, any>) {
 // Updatable: fname, lname, email, bus_phone, mob_phone, home_phone, fax,
 //   p_street, p_city, p_province, p_code, p_country, organization,
 //   currency_code, language, note, vat_number, company_industry, company_size
+// Columns present in a client export that FreshBooks computes itself. Sending them back
+// in an update is at best ignored and at worst rejected, so they are dropped here.
+const CLIENT_READ_ONLY_FIELDS = [
+  'userid', 'accounting_systemid', 'direct_link_token', 'exceeds_client_limit',
+  'last_activity', 'last_login', 'level', 'num_logins', 'notified', 'has_retainer',
+  'retainer_id', 'role', 'signup_date', 'updated', 'created_at', 'is_test_client',
+  'number_format', 'pref_email', 'pref_gmail', 'allow_email_include_pdf',
+  'allow_late_fees', 'allow_late_notifications',
+];
+
 export async function updateClient(clientId: number, body: Record<string, any>) {
   const token = await getToken();
+  const clean: Record<string, any> = { ...body };
+  for (const f of CLIENT_READ_ONLY_FIELDS) delete clean[f];
   const res = await fbAxios.put(
     `${BASE}/accounting/account/${accountId()}/users/clients/${clientId}`,
-    { client: body },
+    { client: clean },
     { headers: authHeader(token.accessToken) }
   );
   return res.data;
@@ -1957,7 +1969,10 @@ export async function bulkUpdateEntity(entityId: string): Promise<{ updated: num
       updated++;
     } catch (err: any) {
       failed++;
-      errors.push(`Row ${i + 1} (ID ${rawId}): ${err?.response?.data?.message || err.message}`);
+      const data = err?.response?.data;
+      const detail = data?.message || (data ? JSON.stringify(data).slice(0, 300) : '') || err.message;
+      errors.push(`Row ${i + 1} (ID ${rawId}): ${detail}`);
+      console.log(`[BULK UPDATE ${entityId}] Row ${i + 1} (ID ${rawId}) → ❌ ${err?.response?.status ?? ''} ${detail}`);
     }
   }
   return { updated, failed, errors };
