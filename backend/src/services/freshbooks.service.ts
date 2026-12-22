@@ -1716,10 +1716,11 @@ interface EntityCfg {
   stringId?: boolean;  // journal entries use string IDs
   exportFn?: () => Promise<Buffer>;  // custom export override (e.g. invoices with line items)
   bulkUpdateFn?: (rows: Array<Record<string, any>>) => Promise<{ updated: number; failed: number; errors: string[] }>;
+  hideFields?: string[];  // columns left out of the downloaded "current records" file (read-only / not editable)
 }
 
 const ENTITY_CFG: Record<string, EntityCfg> = {
-  'clients':           { getAll: getClients,        extractRecords: d => d.response?.result?.clients || [],         deleteOne: deleteClient,        updateOne: updateClient },
+  'clients':           { getAll: getClients,        extractRecords: d => d.response?.result?.clients || [],         deleteOne: deleteClient,        updateOne: updateClient, hideFields: CLIENT_READ_ONLY_FIELDS },
   'vendors':           { getAll: getVendors,         extractRecords: d => d.response?.result?.bill_vendors || [],    deleteOne: deleteVendor,        updateOne: updateVendor },
   'items':             { getAll: getItems,           extractRecords: d => d.response?.result?.items || [],           deleteOne: deleteItem,          updateOne: updateItem,  exportFn: exportItemsExcel, bulkUpdateFn: bulkUpdateItems },
   'expenses':          { getAll: getExpenses,        extractRecords: d => d.response?.result?.expenses || [],        deleteOne: deleteExpense,       updateOne: updateExpense,  exportFn: exportExpensesExcel, bulkUpdateFn: bulkUpdateExpenses },
@@ -1798,7 +1799,8 @@ export async function exportEntityExcel(entityId: string): Promise<Buffer> {
   }
 
   const flatRows = records.map((r: any) => flattenObject(r));
-  const allKeys = [...new Set(flatRows.flatMap((r: any) => Object.keys(r)))] as string[];
+  const hidden = new Set(cfg.hideFields ?? []);
+  const allKeys = [...new Set(flatRows.flatMap((r: any) => Object.keys(r)))].filter(k => !hidden.has(k)) as string[];
   // Put id first so users see it immediately
   const keys = ['id', ...allKeys.filter(k => k !== 'id').sort()];
 
@@ -1892,7 +1894,8 @@ export async function exportAllExcel(): Promise<Buffer> {
       }
 
       const flatRows = records.map((r: any) => flattenObject(r));
-      const allKeys  = [...new Set(flatRows.flatMap((r: any) => Object.keys(r)))] as string[];
+      const hidden   = new Set(cfg.hideFields ?? []);
+      const allKeys  = [...new Set(flatRows.flatMap((r: any) => Object.keys(r)))].filter(k => !hidden.has(k)) as string[];
       const keys     = ['id', ...allKeys.filter(k => k !== 'id').sort()];
       const rows     = flatRows.map((r: any) => {
         const row: Record<string, any> = {};
