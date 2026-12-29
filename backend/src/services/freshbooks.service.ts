@@ -1481,18 +1481,28 @@ async function exportItemsExcel(): Promise<Buffer> {
 async function exportInvoicesExcel(): Promise<Buffer> {
   const token = await getToken();
   const allInvoices: any[] = [];
-  let page = 1, pages = 1;
-  do {
-    const res = await fbAxios.get(
-      `${BASE}/accounting/account/${accountId()}/invoices/invoices?page=${page}&per_page=100&include[]=lines`,
-      { headers: authHeader(token.accessToken) }
-    );
-    const result = res.data?.response?.result;
-    allInvoices.push(...(result?.invoices || []));
-    const total = result?.total ?? 0;
-    pages = result?.pages || (total > 0 ? Math.ceil(total / 100) : 1);
-    page++;
-  } while (page <= pages);
+  // FreshBooks hides deleted invoices from the default list, so fetch each visibility
+  // state separately: 0 = active, 1 = deleted, 2 = archived. De-dupe by id in case
+  // the API ever returns an invoice under more than one state.
+  const seenIds = new Set<any>();
+  for (const visState of [0, 1, 2]) {
+    let page = 1, pages = 1;
+    do {
+      const res = await fbAxios.get(
+        `${BASE}/accounting/account/${accountId()}/invoices/invoices?page=${page}&per_page=100&include[]=lines&search[vis_state]=${visState}`,
+        { headers: authHeader(token.accessToken) }
+      );
+      const result = res.data?.response?.result;
+      for (const inv of result?.invoices || []) {
+        if (seenIds.has(inv.id)) continue;
+        seenIds.add(inv.id);
+        allInvoices.push(inv);
+      }
+      const total = result?.total ?? 0;
+      pages = result?.pages || (total > 0 ? Math.ceil(total / 100) : 1);
+      page++;
+    } while (page <= pages);
+  }
 
   const { createRequire } = await import('module');
   const require = createRequire(import.meta.url);
@@ -1519,6 +1529,7 @@ async function exportInvoicesExcel(): Promise<Buffer> {
         currency_code:   inv.currency_code ?? 'USD',
         language:        inv.language ?? 'en',
         status:          inv.status ?? '',
+        vis_state:       inv.vis_state === 1 ? 'deleted' : inv.vis_state === 2 ? 'archived' : 'active',
         notes:           inv.notes ?? '',
         terms:           inv.terms ?? '',
         po_number:       inv.po_number ?? '',
