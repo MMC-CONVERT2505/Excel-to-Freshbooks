@@ -220,6 +220,7 @@ export const TEMPLATES: Record<string, TplCol[]> = {
     { col:'tax_name2',        req:false, ds:'Tax label 2', ex:'PST' },
     { col:'tax_amount2',      req:false, ds:'Tax amount 2 for this line', ex:'1.60' },
     { col:'po_number',        req:false, ds:'PO number (letters and numbers) – saved as FreshBooks PO Number', ex:'PO-A1023' },
+    { col:'discount_value',   req:false, ds:'Invoice discount as a percentage of the subtotal, 0–100 (e.g. 10 = 10%). Same on every row of the invoice', ex:'10' },
   ],
   // One row per line item, grouped by bill_number
   'bills': [

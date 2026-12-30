@@ -286,6 +286,20 @@ function runBatch1(entity: EntityFile, rows: Row[], issues: DryRunIssue[]) {
     }
   }
 
+  // Invoices: discount_value is a percentage of the subtotal, 0–100 ("10" or "10%")
+  if (id === 'invoices') {
+    for (let i = 0; i < rows.length; i++) {
+      const raw = String(rows[i].discount_value ?? '').trim();
+      if (!raw) continue;
+      const pct = Number(raw.replace('%', '').trim());
+      if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+        push(issues, i + 2, 'error', 'discount_value', raw,
+          `Discount "${raw}" is not a percentage between 0 and 100.`,
+          'Enter the discount as a percentage of the subtotal, e.g. 10 for 10%.');
+      }
+    }
+  }
+
   // Invoices: invoice_number max 30 chars + no invalid special characters
   if (id === 'invoices') {
     const invalidNumChars = /[^a-zA-Z0-9 #,./: _-]/;

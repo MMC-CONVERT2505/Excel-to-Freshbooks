@@ -1232,7 +1232,7 @@ async function bulkUpdateInvoices(rows: Array<Record<string, any>>): Promise<{ u
       }
 
       const invoiceBody: Record<string, any> = {};
-      const invoiceFields = ['notes', 'terms', 'due_offset_days', 'po_number', 'language', 'currency_code'];
+      const invoiceFields = ['notes', 'terms', 'due_offset_days', 'po_number', 'discount_value', 'language', 'currency_code'];
       for (const f of invoiceFields) {
         if (header[f] !== undefined && header[f] !== '') invoiceBody[f] = header[f];
       }
@@ -1533,6 +1533,7 @@ async function exportInvoicesExcel(): Promise<Buffer> {
         notes:           inv.notes ?? '',
         terms:           inv.terms ?? '',
         po_number:       inv.po_number ?? '',
+        discount_value:  inv.discount_value ?? '',
         invoice_total:    inv.amount?.amount ?? '',
         line_name:        line.name ?? '',
         line_description: line.description ?? '',

@@ -951,6 +951,16 @@ export async function migrateInvoices(tokenId: number | null = null): Promise<Mi
         ...(String(header.po_number ?? '').trim()
           ? { po_number: String(header.po_number).trim() }
           : {}),
+        // optional discount_value column: percentage 0–100 of the subtotal ("10" or "10%"); blank is not sent
+        ...(() => {
+          const raw = String(header.discount_value ?? '').replace('%', '').trim();
+          if (!raw) return {};
+          const pct = Number(raw);
+          if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+            throw new Error(`discount_value "${header.discount_value}" must be a percentage between 0 and 100`);
+          }
+          return { discount_value: String(pct) };
+        })(),
         lines,
       }));
 
