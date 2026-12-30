@@ -350,6 +350,7 @@ export const UPDATE_TEMPLATES: Record<string, TplCol[]> = {
     { col:'due_offset_days', req:false, ds:'Days until due from invoice date', ex:'30' },
     { col:'currency_code',   req:false, ds:'3-letter ISO code', ex:'USD' },
     { col:'po_number',       req:false, ds:'Purchase order number', ex:'PO-999' },
+    { col:'discount_value',  req:false, ds:'Invoice discount as a percentage of the subtotal, 0–100 (e.g. 10 = 10%)', ex:'10' },
     { col:'line_name',       req:false, ds:'Line item name', ex:'Widget A' },
     { col:'line_qty',        req:false, ds:'Line quantity', ex:'2' },
     { col:'line_unit_cost',  req:false, ds:'Price per unit', ex:'19.99' },
